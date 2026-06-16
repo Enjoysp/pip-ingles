@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pip's Journey Home — English Adventure</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0f0a2e; display: flex; justify-content: center; padding: 10px; min-height: 100vh; }
+  #app { width: 100%; max-width: 760px; }
+  .frame { background: radial-gradient(circle at 30% 20%, #4c1d95, #1e1b4b 70%); border-radius: 18px; padding: 10px; min-height: 480px; position: relative; overflow: hidden; }
+  .stars span { position: absolute; color: #fde047; opacity: .8; animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @keyframes bounce { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-14px);} }
+  @keyframes ping { 75%,100% { transform: scale(1.4); opacity: 0;} }
+  .bounce { animation: bounce 1s infinite; }
+  .ping { animation: ping 1s infinite; }
+  .z { position: relative; z-index: 2; }
+  .part { transition: opacity .4s ease, transform .4s cubic-bezier(.34,1.56,.64,1); transform-origin: center; }
+  button { cursor: pointer; font-family: inherit; }
+  .bigbtn { color: #fff; border: none; border-radius: 14px; padding: 12px 22px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .bubble { display: inline-block; background: #fff; color: #1e293b; border-radius: 18px; padding: 12px 18px; font-size: 20px; font-weight: 700; max-width: 420px; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
+  .opt { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; font-size: 24px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.15); width: 100%; text-align: left; background: #fff; color: #1e293b; border: 4px solid #c4b5fd; }
+  .nav { background: rgba(255,255,255,.15); color: #fff; border: none; border-radius: 10px; padding: 6px 12px; font-size: 13px; }
+  .menubtn { border: none; border-radius: 16px; padding: 14px 18px; text-align: left; color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.25); width: 100%; }
+  @media print {
+    body { background: #fff; }
+    .noprint, .frame .stars { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---------- Conteúdo ----------
+const MISSIONS = [
+  { id:"greetings", name:"Greetings", emoji:"👋", session:1, color:"#f59e0b", intro:"Hello friends! Help me say hello!", rounds:[
+    { scene:"🌅", ask:"Look, the sun! What do we say?", answer:"Good morning", say:"Good morning!", options:[["Good morning","🌅"],["Good night","🌙"],["Goodbye","👋"]] },
+    { scene:"👽", ask:"Pip is here! How do we say hi?", answer:"Hello", say:"Hello, friends!", options:[["Hello","👋"],["Sorry","😟"],["Please","🙏"]] },
+    { scene:"🎁", ask:"Pip got help! What does he say?", answer:"Thank you", say:"Thank you so much!", options:[["Thank you","🙏"],["Hello","👋"],["Sad","😢"]] },
+  ]},
+  { id:"feelings", name:"Feelings", emoji:"😊", session:1, color:"#ec4899", intro:"How do I feel? Help me, please!", rounds:[
+    { scene:"😨", ask:"How does Pip feel?", answer:"Scared", say:"I am scared!", options:[["Scared","😨"],["Happy","😀"],["Hungry","😋"]] },
+    { scene:"😢", ask:"And now? How does Pip feel?", answer:"Sad", say:"I am sad.", options:[["Sad","😢"],["Happy","😀"],["Angry","😠"]] },
+    { scene:"😀", ask:"You are helping me! Now?", answer:"Happy", say:"I am happy! Thank you!", options:[["Happy","😀"],["Sad","😢"],["Scared","😨"]] },
+  ]},
+  { id:"colors", name:"Colors", emoji:"🌈", session:1, color:"#8b5cf6", intro:"My ship needs colored crystals!", rounds:[
+    { scene:"🔴", ask:"Pip needs this crystal! What color?", answer:"Red", say:"Red crystal!", options:[["Red","🔴"],["Blue","🔵"],["Green","🟢"]] },
+    { scene:"🔵", ask:"What color is this one?", answer:"Blue", say:"Blue!", options:[["Blue","🔵"],["Yellow","🟡"],["Red","🔴"]] },
+    { scene:"🟢", ask:"And this crystal?", answer:"Green", say:"Green!", options:[["Green","🟢"],["Red","🔴"],["Blue","🔵"]] },
+    { scene:"🟡", ask:"The last color! What is it?", answer:"Yellow", say:"Yellow!", options:[["Yellow","🟡"],["Green","🟢"],["Blue","🔵"]] },
+  ]},
+  { id:"numbers", name:"Numbers", emoji:"🔢", session:2, color:"#0ea5e9", intro:"Count with me to power the ship!", rounds:[
+    { scene:"⭐⭐", ask:"Count the stars! How many?", answer:"Two", say:"Two stars!", options:[["One","1️⃣"],["Two","2️⃣"],["Three","3️⃣"]] },
+    { scene:"⭐⭐⭐", ask:"Count again! How many?", answer:"Three", say:"Three!", options:[["Three","3️⃣"],["Two","2️⃣"],["Four","4️⃣"]] },
+    { scene:"⭐⭐⭐⭐⭐", ask:"How many stars now?", answer:"Five", say:"Five!", options:[["Five","5️⃣"],["Four","4️⃣"],["Six","6️⃣"]] },
+    { scene:"⭐⭐⭐⭐", ask:"Last one! How many?", answer:"Four", say:"Four!", options:[["Four","4️⃣"],["Five","5️⃣"],["Three","3️⃣"]] },
+  ]},
+  { id:"animals", name:"Animals", emoji:"🐶", session:2, color:"#22c55e", intro:"The animals want to help! Name them!", rounds:[
+    { scene:"🐶", ask:"What animal is this?", answer:"Dog", say:"A dog! Woof woof!", options:[["Dog","🐶"],["Cat","🐱"],["Bird","🐦"]] },
+    { scene:"🐱", ask:"And this animal?", answer:"Cat", say:"A cat! Meow!", options:[["Cat","🐱"],["Fish","🐟"],["Dog","🐶"]] },
+    { scene:"🐦", ask:"Look up! What is it?", answer:"Bird", say:"A bird! Tweet!", options:[["Bird","🐦"],["Dog","🐶"],["Fish","🐟"]] },
+    { scene:"🐟", ask:"In the water! What is it?", answer:"Fish", say:"A fish! Blub blub!", options:[["Fish","🐟"],["Cat","🐱"],["Bird","🐦"]] },
+  ]},
+  { id:"commands", name:"Commands", emoji:"🏃", session:2, color:"#ef4444", intro:"Move with me to start the engine! Everybody stand up!", rounds:[
+    { scene:"🦘", ask:"Everybody... JUMP!", answer:"Jump", say:"Jump, jump, jump!", options:[["Jump","🦘"],["Sit down","🪑"],["Clap","👏"]] },
+    { scene:"🪑", ask:"Now... SIT DOWN!", answer:"Sit down", say:"Sit down!", options:[["Sit down","🪑"],["Jump","🦘"],["Turn around","🔄"]] },
+    { scene:"👏", ask:"Let's... CLAP your hands!", answer:"Clap", say:"Clap, clap, clap!", options:[["Clap","👏"],["Jump","🦘"],["Sit down","🪑"]] },
+    { scene:"🔄", ask:"And... TURN AROUND!", answer:"Turn around", say:"Turn around!", options:[["Turn around","🔄"],["Clap","👏"],["Jump","🦘"]] },
+  ]},
+];
+
+// ---------- Áudio ----------
+let actx = null;
+function tone(freqs, dur=0.15, type="sine"){
+  try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(); o.type=type; o.frequency.value=f;
+      o.connect(g); g.connect(actx.destination); const t=actx.currentTime+i*dur;
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.2,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.start(t); o.stop(t+dur); }); } catch(e){}
+}
+const sCorrect=()=>tone([523,659,784],0.13);
+const sWrong=()=>tone([200,160],0.18,"triangle");
+const sClick=()=>tone([880],0.08,"square");
+const sLaunch=()=>tone([262,330,392,523,659],0.18,"sawtooth");
+
+// ---------- Voz ----------
+function speak(text){
+  try { window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text);
+    u.lang="en-US"; u.rate=0.82; u.pitch=1.4; u.volume=1; window.speechSynthesis.speak(u); } catch(e){}
+}
+
+// ---------- Estado ----------
+const S = { screen:"menu", mode:"full", mIdx:0, rIdx:0, girls:0, boys:0, team:"girls",
+  status:"ask", picked:null, done:0, showIntro:true, launching:false, count:null, className:"English Class" };
+
+function missions(){ return MISSIONS.filter(m => S.mode==="aula1"? m.session===1 : S.mode==="aula2"? m.session===2 : true); }
+function totalRounds(){ return missions().reduce((s,m)=>s+m.rounds.length,0); }
+function curMission(){ return missions()[S.mIdx]; }
+function curRound(){ return curMission().rounds[S.rIdx]; }
+function shipParts(){ return S.screen==="finale"?10:Math.round((S.done/totalRounds())*10); }
+
+// ---------- Nave SVG ----------
+function shipSVG(parts, launching){
+  const v=i=> i<parts ? "opacity:1;transform:scale(1)" : "opacity:0;transform:scale(.2)";
+  const t = launching ? "transform:translateY(-520px) scale(.6);transition:transform 2.4s ease-in,opacity 1.6s;opacity:0" : "transition:transform 2.4s ease-in";
+  return `<svg viewBox="0 0 200 240" width="150" height="180" style="${t}">
+    <g class="part" style="${v(9)}"><ellipse cx="100" cy="208" rx="16" ry="26" fill="#fb923c"/><ellipse cx="100" cy="204" rx="9" ry="16" fill="#fde047"/></g>
+    <g class="part" style="${v(0)}"><path d="M100 30 C70 60 64 130 70 180 L130 180 C136 130 130 60 100 30 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3"/></g>
+    <g class="part" style="${v(1)}"><path d="M100 30 C88 50 84 70 84 78 L116 78 C116 70 112 50 100 30 Z" fill="#ef4444"/></g>
+    <g class="part" style="${v(2)}"><circle cx="100" cy="100" r="20" fill="#38bdf8" stroke="#0284c7" stroke-width="4"/><circle cx="93" cy="93" r="6" fill="#e0f2fe"/></g>
+    <g class="part" style="${v(3)}"><path d="M70 150 L46 190 L70 180 Z" fill="#f43f5e"/></g>
+    <g class="part" style="${v(4)}"><path d="M130 150 L154 190 L130 180 Z" fill="#f43f5e"/></g>
+    <g class="part" style="${v(5)}"><circle cx="100" cy="135" r="5" fill="#facc15"/><circle cx="100" cy="155" r="5" fill="#34d399"/></g>
+    <g class="part" style="${v(6)}"><rect x="64" y="170" width="14" height="22" rx="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/></g>
+    <g class="part" style="${v(7)}"><rect x="122" y="170" width="14" height="22" rx="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/></g>
+    <g class="part" style="${v(8)}"><line x1="100" y1="30" x2="100" y2="14" stroke="#64748b" stroke-width="3"/><circle cx="100" cy="11" r="5" fill="#f59e0b"/></g>
+  </svg>`;
+}
+
+function starsHTML(){
+  const pts=[[10,12],[22,40],[34,18],[48,60],[60,14],[72,46],[85,24],[92,62],[16,72],[40,85],[66,80],[88,86],[28,55],[54,30]];
+  return `<div class="stars">`+pts.map((p,i)=>`<span style="left:${p[0]}%;top:${p[1]}%;font-size:${i%3?10:14}px;animation-delay:${i*0.2}s">✦</span>`).join("")+`</div>`;
+}
+
+function scoreboard(showTeam){
+  const box=(active,bg,label,emo,val)=>`<div style="flex:1;background:${bg};border-radius:14px;padding:8px 6px;text-align:center;border:4px solid ${active?'#fde047':'transparent'};box-shadow:${active?'0 0 16px #fde047':'none'};transform:scale(${active?1.05:1});transition:.2s">
+    <div style="font-size:22px;font-weight:900;color:#fff">${emo} ${label}</div>
+    <div style="font-size:30px;font-weight:900;color:#fff;line-height:1">${val}</div>
+    ${active?'<div style="font-size:12px;color:#fef9c3;font-weight:700">É A VEZ! 👇</div>':''}</div>`;
+  return `<div style="display:flex;gap:10px;margin-bottom:8px">
+    ${box(showTeam&&S.team==="girls","#db2777","Meninas","👧",S.girls)}
+    ${box(showTeam&&S.team==="boys","#2563eb","Meninos","👦",S.boys)}</div>`;
+}
+
+// ---------- Render ----------
+const app = document.getElementById("app");
+function render(){
+  if(S.screen==="menu") return renderMenu();
+  if(S.screen==="finale") return renderFinale();
+  if(S.screen==="diploma") return renderDiploma();
+  return renderPlay();
+}
+
+function renderMenu(){
+  app.innerHTML = `<div class="frame">${starsHTML()}<div class="z" style="text-align:center;padding:24px 16px">
+    <div style="font-size:90px" class="bounce">👽</div>
+    <h1 style="font-size:38px;font-weight:900;color:#fff;text-shadow:0 3px 0 #4c1d95;margin:4px 0">Pip's Journey Home</h1>
+    <p style="color:#e9d5ff;font-size:18px;margin-bottom:22px">Help Pip fix his ship and fly home! 🚀</p>
+    <div style="display:flex;flex-direction:column;gap:14px;max-width:420px;margin:0 auto">
+      <button class="menubtn" style="background:#f59e0b" onclick="start('aula1')"><div style="font-size:20px;font-weight:900">🛸 Aula 1 — The Crash</div><div style="font-size:13px">Greetings · Feelings · Colors</div></button>
+      <button class="menubtn" style="background:#22c55e" onclick="start('aula2')"><div style="font-size:20px;font-weight:900">🚀 Aula 2 — Going Home</div><div style="font-size:13px">Numbers · Animals · Commands</div></button>
+      <button class="menubtn" style="background:#8b5cf6" onclick="start('full')"><div style="font-size:20px;font-weight:900">⭐ Full Adventure</div><div style="font-size:13px">As 6 missões de uma vez</div></button>
+    </div>
+    <p style="color:#c4b5fd;font-size:13px;margin-top:20px">👧 Meninas &nbsp;vs&nbsp; Meninos 👦 — projete na tela e divirtam-se!</p>
+  </div></div>`;
+}
+
+function renderPlay(){
+  const m=curMission(), r=curRound();
+  let body;
+  if(S.showIntro){
+    body = `<div style="text-align:center;padding:30px 12px">
+      <div style="font-size:24px;margin-bottom:6px">${m.emoji} <span style="color:#fff;font-weight:800;font-size:22px">${m.name}</span></div>
+      <div style="font-size:84px" class="bounce">👽</div>
+      <div class="bubble" style="border:4px solid ${m.color};margin-top:10px">${m.intro}</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+        <button class="bigbtn" style="background:#64748b" onclick="speak('${m.intro.replace(/'/g,"")}')">🔊 Ouvir</button>
+        <button class="bigbtn" style="background:${m.color}" onclick="beginMission()">▶️ Começar</button></div></div>`;
+  } else {
+    const face = S.status==="correct"?"🤩":S.status==="wrong"?"🤔":"👽";
+    const speech = S.status==="correct"?r.say:S.status==="wrong"?"Try again! 💪":r.ask;
+    const opts = r.options.map((o,i)=>{
+      const isAns=o[0]===r.answer, isPk=S.picked===o[0];
+      let bg="#fff",bd="#c4b5fd",col="#1e293b";
+      if(S.status==="correct"&&isAns){bg="#22c55e";col="#fff";bd="#16a34a";}
+      if(S.status==="wrong"&&isPk){bg="#fca5a5";bd="#ef4444";}
+      if(S.status==="wrong"&&isAns){bd="#22c55e";}
+      const dis=S.status==="correct"?"disabled":"";
+      return `<button class="opt" style="background:${bg};color:${col};border-color:${bd}" onclick="choose(${i})" ${dis}><span style="font-size:38px">${o[1]}</span>${o[0]}</button>`;
+    }).join("");
+    let action="";
+    if(S.status==="correct") action=`<button class="bigbtn" style="background:#22c55e" onclick="next()">✅ Continuar ▶️</button>`;
+    if(S.status==="wrong") action=`<button class="bigbtn" style="background:#f59e0b" onclick="retry()">🔁 Tentar de novo</button>`;
+    body = `<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start">
+      <div style="text-align:center;min-width:160px">${shipSVG(shipParts(),false)}
+        <div style="background:#1e1b4b;border-radius:20px;height:12px;width:150px;margin:6px auto;overflow:hidden"><div style="height:100%;width:${(S.done/totalRounds())*100}%;background:linear-gradient(90deg,#22d3ee,#a78bfa);transition:width .4s"></div></div>
+        <div style="color:#c4b5fd;font-size:12px">Nave: ${shipParts()}/10 peças 🛠️</div></div>
+      <div style="flex:1;min-width:280px;max-width:460px">
+        <div style="text-align:center">
+          <div style="font-size:64px">${face}</div>
+          <div style="font-size:54px;margin:2px 0">${r.scene}</div>
+          <div class="bubble" style="border:4px solid ${m.color}">${speech}</div><br>
+          <button style="margin-top:6px;background:#312e81;color:#fff;border:none;border-radius:12px;padding:6px 14px;font-size:14px" onclick="repeatVoice()">🔊 Repetir</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">${opts}</div>
+        <div style="min-height:56px;margin-top:14px;text-align:center">${action}</div>
+      </div></div>`;
+  }
+  app.innerHTML = `<div class="frame">${starsHTML()}<div class="z" style="padding:6px">
+    ${scoreboard(true)}${body}
+    <div style="display:flex;justify-content:space-between;margin-top:8px">
+      <button class="nav" onclick="toMenu()">↩️ Menu</button>
+      <button class="nav" onclick="swapTeam()">⇄ Trocar a vez</button></div></div></div>`;
+}
+
+function renderFinale(){
+  const win = S.girls===S.boys?"tie":S.girls>S.boys?"girls":"boys";
+  const winTxt = win==="tie"?"🤝 Empate! Todos venceram!":win==="girls"?"🏆 Meninas venceram! 👧":"🏆 Meninos venceram! 👦";
+  const isLaunch = S.mode!=="aula1";
+  let mid;
+  if(isLaunch){
+    if(S.count>0){
+      mid = `<div class="ping" style="font-size:90px;font-weight:900;color:#fde047;text-shadow:0 4px 0 #b45309">${S.count}</div>`;
+    } else {
+      mid = `<h2 style="font-size:32px;color:#fff;font-weight:900;text-shadow:0 3px 0 #4c1d95">Pip flew home! 🎉</h2>
+      <p style="font-size:20px;color:#e9d5ff">"Goodbye! Thank you, friends! 💜"</p>
+      <p style="font-size:22px;font-weight:900;color:#fde047;margin:10px 0;text-shadow:0 2px 0 #b45309">${winTxt}</p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="bigbtn" style="background:#22c55e" onclick="goDiploma()">🏅 Diploma Space Explorer</button>
+        <button class="bigbtn" style="background:#8b5cf6" onclick="playAgain()">🔁 Jogar de novo</button></div>`;
+    }
+  } else {
+    mid = `<h2 style="font-size:28px;color:#fff;font-weight:900;text-shadow:0 3px 0 #4c1d95">A nave está pronta! 🛠️✨</h2>
+    <p style="font-size:19px;color:#e9d5ff">"My ship is ready! See you next class to fly home!" 💤🚀</p>
+    <p style="font-size:22px;font-weight:900;color:#fde047;margin:10px 0;text-shadow:0 2px 0 #b45309">${winTxt}</p>
+    <button class="bigbtn" style="background:#8b5cf6;margin-top:8px" onclick="playAgain()">↩️ Voltar ao menu</button>`;
+  }
+  const fire = S.launching ? `<div style="position:absolute;inset:0;z-index:3;pointer-events:none">`+
+    [[12,20],[80,16],[30,40],[68,46],[20,60],[88,58],[50,12],[44,66]].map((p,i)=>`<span class="ping" style="position:absolute;left:${p[0]}%;top:${p[1]}%;font-size:34px;animation-delay:${i*0.15}s">${["🎆","🎇","✨","🎉","💥","⭐"][i%6]}</span>`).join("")+`</div>` : "";
+  app.innerHTML = `<div class="frame">${starsHTML()}${fire}<div class="z" style="text-align:center;padding:16px;min-height:440px">
+    ${scoreboard(false)}<div style="margin-top:10px">${shipSVG(10,S.launching)}</div>${mid}</div></div>`;
+}
+
+function renderDiploma(){
+  app.innerHTML = `<div style="background:#fff;border-radius:16px;padding:8px">
+    <div class="diploma" style="border:8px solid #8b5cf6;border-radius:14px;padding:28px 22px;text-align:center;background:linear-gradient(135deg,#faf5ff,#eff6ff)">
+      <div style="font-size:60px">🏅🚀</div>
+      <h1 style="font-size:30px;font-weight:900;color:#6d28d9;margin:6px 0">SPACE EXPLORER</h1>
+      <p style="color:#7c3aed;font-weight:700;font-size:16px">Certificate of English Adventure</p>
+      <p style="margin:18px 0 6px;color:#334155;font-size:16px">This brave explorer helped Pip fix his ship and fly home! 🌟</p>
+      <div style="margin:22px auto;border-bottom:2px dashed #a78bfa;width:70%;padding-bottom:6px;color:#94a3b8;font-style:italic">Name / Nome</div>
+      <p style="color:#475569;font-weight:700">⭐ <span id="clsName">${S.className}</span> ⭐</p>
+      <p style="color:#94a3b8;font-size:13px;margin-top:6px">Greetings · Feelings · Colors · Numbers · Animals · Commands</p>
+    </div>
+    <div class="noprint" style="display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap;align-items:center">
+      <input id="clsInput" value="${S.className}" placeholder="Turma / Escola" style="padding:10px 12px;border-radius:10px;border:2px solid #c4b5fd;font-size:15px">
+      <button class="bigbtn" style="background:#0ea5e9" onclick="window.print()">🖨️ Imprimir</button>
+      <button class="bigbtn" style="background:#8b5cf6" onclick="toMenu()">↩️ Menu</button>
+    </div></div>`;
+  const inp = document.getElementById("clsInput");
+  inp.oninput = e => { S.className = e.target.value; document.getElementById("clsName").textContent = e.target.value; };
+}
+
+// ---------- Ações ----------
+function start(mode){
+  S.mode=mode; S.mIdx=0; S.rIdx=0; S.girls=0; S.boys=0; S.team="girls";
+  S.status="ask"; S.picked=null; S.done=0; S.showIntro=true; S.screen="play"; S.launching=false; S.count=null;
+  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  render(); speak(curMission().intro);
+}
+function beginMission(){ S.showIntro=false; render(); sClick(); setTimeout(()=>speak(curRound().ask),250); }
+function choose(i){
+  if(S.status!=="ask") return;
+  const opt=curRound().options[i][0]; S.picked=opt;
+  if(opt===curRound().answer){ S.status="correct"; sCorrect(); if(S.team==="girls")S.girls++; else S.boys++; render(); setTimeout(()=>speak(curRound().say),150); }
+  else { S.status="wrong"; sWrong(); render(); setTimeout(()=>speak("Try again! You can do it!"),150); }
+}
+function retry(){ S.status="ask"; S.picked=null; render(); }
+function next(){
+  sClick(); S.done++; S.status="ask"; S.picked=null; S.team = S.team==="girls"?"boys":"girls";
+  const m=curMission();
+  if(S.rIdx+1 < m.rounds.length){ S.rIdx++; render(); setTimeout(()=>speak(curRound().ask),250); }
+  else if(S.mIdx+1 < missions().length){ S.mIdx++; S.rIdx=0; S.showIntro=true; render(); setTimeout(()=>speak(curMission().intro),250); }
+  else { finishGame(); }
+}
+function finishGame(){
+  S.screen="finale"; render();
+  if(S.mode!=="aula1"){
+    let n=5; S.count=n; render(); speak("Get ready! Five!");
+    const iv=setInterval(()=>{ n--; if(n>0){ S.count=n; speak(String(n)); sClick(); render(); }
+      else { clearInterval(iv); S.count=0; speak("Blast off! Goodbye! Thank you, friends!"); sLaunch(); S.launching=true; render(); } },1000);
+  } else { speak("My ship is ready! See you next class to fly home!"); }
+}
+function toMenu(){ S.screen="menu"; render(); }
+function playAgain(){ S.screen="menu"; render(); }
+function swapTeam(){ S.team = S.team==="girls"?"boys":"girls"; sClick(); render(); }
+function repeatVoice(){ const r=curRound(); speak(S.status==="correct"?r.say:r.ask); }
+function goDiploma(){ S.screen="diploma"; render(); }
+
+render();
+</script>
+</body>
+</html>
